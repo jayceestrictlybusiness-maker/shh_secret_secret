@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>A Little World For You</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+    }
+
+    #gameCanvas {
+      display: block;
+      image-rendering: pixelated;
+      position: absolute;
+      cursor: none;
+    }
+
+    #splash {
+      position: fixed;
+      inset: 0;
+      background: #0c0c0c;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      color: #f5f0e8;
+      text-align: center;
+      padding: 40px;
+      animation: fadeIn 0.9s ease forwards;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    #splash h1 {
+      font-size: clamp(28px, 5vw, 62px);
+      letter-spacing: -1px;
+      font-weight: 600;
+      font-family: 'Inter', sans-serif;
+      color: #ffffff;
+      margin-bottom: 12px;
+    }
+
+    #splash h2 {
+      font-size: clamp(15px, 2.2vw, 26px);
+      color: #e8b4b8;
+      font-weight: 300;
+      font-style: italic;
+      font-family: 'Inter', sans-serif;
+      margin-bottom: 28px;
+    }
+
+    #splash p {
+      font-size: clamp(12px, 1.4vw, 17px);
+      color: #888;
+      max-width: 520px;
+      line-height: 1.85;
+      margin-bottom: 48px;
+      font-weight: 300;
+      font-family: 'Inter', sans-serif;
+    }
+
+    #enterBtn {
+      background: #e8b4b8;
+      border: none;
+      color: #1a1a1a;
+      font-size: clamp(13px, 1.5vw, 17px);
+      font-weight: 600;
+      font-family: 'Inter', sans-serif;
+      padding: 14px 44px;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all .25s;
+      box-shadow: 0 4px 20px rgba(232, 180, 184, 0.35);
+    }
+
+    #enterBtn:hover {
+      background: #f0c4c8;
+      box-shadow: 0 6px 28px rgba(232, 180, 184, 0.55);
+      transform: translateY(-2px);
+    }
+
+    #starsCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 99;
+    }
+
+    #rotateNotice {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 300;
+      color: #e8d9a0;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      text-align: center;
+    }
+
+    @media (orientation:portrait) and (max-width:768px) {
+      #rotateNotice {
+        display: flex;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="rotateNotice">📱 Please rotate your device to landscape mode</div>
+  <canvas id="starsCanvas"></canvas>
+  <div id="splash">
+    <h1>A Little World For You</h1>
+    <h2>Happy Birthday, Shaniah!</h2>
+    <p>I built this just for you — a small world with a few things tucked inside it.<br>Walk around, look closely, and
+      find what I've left behind.</p>
+    <button id="enterBtn">Enter</button>
+  </div>
+  <canvas id="gameCanvas"></canvas>
+
+  <script>
+    'use strict';
+
+    // ─── STAR FIELD ──────────────────────────────────────────────────────────────
+    ; (function () {
+      const c = document.getElementById('starsCanvas');
+      const ctx = c.getContext('2d');
+      const stars = [];
+      function init() {
+        c.width = window.innerWidth; c.height = window.innerHeight;
+        stars.length = 0;
+        for (let i = 0; i < 120; i++) stars.push({
+          x: Math.random(), y: Math.random(),
+          r: Math.random() * 1.5 + .3, a: Math.random(), da: (Math.random() - .5) * .005
+        });
+      }
+      init();
+      window.addEventListener('resize', init);
+      function loop() {
+        ctx.clearRect(0, 0, c.width, c.height);
+        for (const s of stars) {
+          s.a += s.da; if (s.a > 1 || s.a < .1) s.da *= -1;
+          ctx.globalAlpha = s.a; ctx.fillStyle = '#e8d9a0';
+          ctx.beginPath(); ctx.arc(s.x * c.width, s.y * c.height, s.r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1; requestAnimationFrame(loop);
+      }
+      loop();
+    })();
+
+    // ─── IMAGE LOADER ─────────────────────────────────────────────────────────────
+    const IMG = {};
+    const ASSET_LIST = [
+      ['bg_main', 'room_backdrops/main_hall.png'],
+      ['bg_garage', 'room_backdrops/garage_room.png'],
+      ['bg_museum', 'room_backdrops/museum_room.png'],
+      ['bg_birthday', 'room_backdrops/birthday_room.png'],
+      ['pc_south', 'main_character_sprites/rotations/south.png'],
+      ['pc_north', 'main_character_sprites/rotations/north.png'],
+      ['pc_east', 'main_character_sprites/rotations/east.png'],
+      ['pc_west', 'main_character_sprites/rotations/west.png'],
+      ['rs0', 'main_character_sprites/animations/Running/south/frame_000.png'],
+      ['rs1', 'main_character_sprites/animations/Running/south/frame_001.png'],
+      ['rs2', 'main_character_sprites/animations/Running/south/frame_002.png'],
+      ['rs3', 'main_character_sprites/animations/Running/south/frame_003.png'],
+      ['rn0', 'main_character_sprites/animations/Running/north/frame_000.png'],
+      ['rn1', 'main_character_sprites/animations/Running/north/frame_001.png'],
+      ['rn2', 'main_character_sprites/animations/Running/north/frame_002.png'],
+      ['rn3', 'main_character_sprites/animations/Running/north/frame_003.png'],
+      ['re0', 'main_character_sprites/animations/Running/east/frame_000.png'],
+      ['re1', 'main_character_sprites/animations/Running/east/frame_001.png'],
+      ['re2', 'main_character_sprites/animations/Running/east/frame_002.png'],
+      ['re3', 'main_character_sprites/animations/Running/east/frame_003.png'],
+      ['rw0', 'main_character_sprites/animations/Running/west/frame_000.png'],
+      ['rw1', 'main_character_sprites/animations/Running/west/frame_001.png'],
+      ['rw2', 'main_character_sprites/animations/Running/west/frame_002.png'],
+      ['rw3', 'main_character_sprites/animations/Running/west/frame_003.png'],
+      ['npc_south', 'npc_sprites/rotations/south.png'],
+      ['npc_north', 'npc_sprites/rotations/north.png'],
+      ['npc_east', 'npc_sprites/rotations/east.png'],
+      ['npc_west', 'npc_sprites/rotations/west.png'],
+    ];
+
+    function loadAssets(cb) {
+      let remaining = ASSET_LIST.length;
+      for (const [key, src] of ASSET_LIST) {
+        const img = new Image();
+        img.onload = () => { if (--remaining === 0) cb(); };
+        img.onerror = () => { console.warn('Missing asset:', src); if (--remaining === 0) cb(); };
+        img.src = src;
+        IMG[key] = img;
+      }
+    }
+
+    // ─── ROOM DATA ───────────────────────────────────────────────────────────────
+    const ROOMS = {
+      main_hall: {
+        bg: 'bg_main',
+        spawnX: 0.50, spawnY: 0.85,
+        spriteScale: 2.0,
+        doors: [
+          { id: 'door_garage', x: 0.82, y: 0.08, w: 0.10, h: 0.24, to: 'garage', label: 'Entering the Garage...' },
+          { id: 'door_museum', x: 0.92, y: 0.56, w: 0.07, h: 0.16, to: 'museum', label: 'Entering the Museum...' },
+          { id: 'door_birthday', x: 0.01, y: 0.58, w: 0.07, h: 0.25, to: 'birthday', label: 'Entering the Birthday Room...' },
+        ],
+        eggs: [
+          {
+            id: 'hp_banners', x: 0.17, y: 0.04, w: 0.60, h: 0.24,
+            text: "This room was designed after the Harry Potter universe — because we watched the movies together."
+          },
+          {
+            id: 'seafood', x: 0.28, y: 0.44, w: 0.44, h: 0.14,
+            text: "Seafood has always been your favourite food. Had to include it."
+          },
+        ],
+        collisions: [
+          { x: 0.00, y: 0.00, w: 0.80, h: 0.32 },  // back wall left of garage door
+          { x: 0.92, y: 0.00, w: 0.08, h: 0.32 },  // back wall right of garage door
+          { x: 0.323, y: 0.470, w: 0.349, h: 0.240 },  // dining table + bench
+          { x: 0.00, y: 0.00, w: 0.05, h: 0.61 },  // left wall above birthday door
+          { x: 0.00, y: 0.74, w: 0.05, h: 0.26 },  // left wall below birthday door
+          { x: 0.94, y: 0.00, w: 0.06, h: 0.56 },  // right wall above museum door
+          { x: 0.94, y: 0.72, w: 0.06, h: 0.28 },  // right wall below museum door
+          { x: 0.04, y: 0.80, w: 0.05, h: 0.12 },  // bottom-left tree
+          { x: 0.89, y: 0.80, w: 0.05, h: 0.12 },  // bottom-right tree
+        ],
+        npc: null,
+      },
+      garage: {
+        bg: 'bg_garage',
+        spawnX: 0.08, spawnY: 0.90,
+        spriteScale: 3.0,
+        doors: [{ id: 'door_exit', x: 0.01, y: 0.84, w: 0.07, h: 0.12, to: 'main_hall', label: 'Entering the Main Hall...' }],
+        eggs: [
+          {
+            id: 'f1_car', x: 0.05, y: 0.35, w: 0.35, h: 0.50,
+            text: "Mercedes won the Singapore Grand Prix 2025 when we watched it."
+          },
+          {
+            id: 'alphard', x: 0.50, y: 0.14, w: 0.30, h: 0.38,
+            text: "I couldn't leave Alfie out."
+          },
+          {
+            id: 'delorean', x: 0.52, y: 0.53, w: 0.32, h: 0.35,
+            text: "I am content to be in the present with you, but I would love to go back and live it over and over and over again."
+          },
+        ],
+        collisions: [
+          { x: 0.00, y: 0.00, w: 0.33, h: 0.77 },  // left block: wall + F1
+          { x: 0.53, y: 0.00, w: 0.47, h: 0.77 },  // right block: wall + Alphard + DeLorean
+        ],
+        npc: null,
+      },
+      museum: {
+        bg: 'bg_museum',
+        spawnX: 0.14, spawnY: 0.70,
+        spriteScale: 2.6,
+        doors: [{ id: 'door_exit', x: 0.031, y: 0.69, w: 0.045, h: 0.157, to: 'main_hall', label: 'Entering the Main Hall...' }],
+        eggs: [
+          {
+            id: 'trex', x: 0.04, y: 0.10, w: 0.22, h: 0.38,
+            text: "Remember the time we went for the Jurassic World experience at Gardens by the Bay?"
+          },
+          {
+            id: 'jesus', x: 0.74, y: 0.08, w: 0.22, h: 0.40,
+            text: "I will promise to carry my cross more like Jesus. I am proud of where you are at and I will journey this with you as we pursue Christ."
+          },
+          {
+            id: 'couple', x: 0.64, y: 0.52, w: 0.22, h: 0.33,
+            text: "This is just a cheesy statue of a loving couple... which we are."
+          },
+        ],
+        collisions: [
+          { x: 0.00, y: 0.00, w: 1.00, h: 0.27 },  // back wall
+          { x: 0.048, y: 0.295, w: 0.207, h: 0.157 },  // T-Rex base
+          { x: 0.401, y: 0.543, w: 0.180, h: 0.115 },  // bench
+          { x: 0.732, y: 0.267, w: 0.193, h: 0.599 },  // right block (Jesus + couple)
+          { x: 0.00, y: 0.00, w: 0.04, h: 0.69 },  // left wall above door
+          { x: 0.00, y: 0.85, w: 0.04, h: 0.15 },  // left wall below door
+        ],
+        npc: null,
+      },
+      birthday: {
+        bg: 'bg_birthday',
+        spawnX: 0.50, spawnY: 0.80,
+        spriteScale: 3.0,
+        doors: [{ id: 'door_exit', x: 0.87, y: 0.60, w: 0.08, h: 0.20, to: 'main_hall', label: 'Entering the Main Hall...' }],
+        eggs: [],
+        collisions: [
+          { x: 0.00, y: 0.00, w: 1.00, h: 0.27 },  // back wall + sign
+          { x: 0.26, y: 0.27, w: 0.38, h: 0.13 },  // sofa
+          { x: 0.30, y: 0.42, w: 0.28, h: 0.17 },  // cake table
+          { x: 0.02, y: 0.14, w: 0.13, h: 0.30 },  // left balloons + gifts
+          { x: 0.66, y: 0.14, w: 0.20, h: 0.30 },  // right balloons + gifts
+          { x: 0.00, y: 0.00, w: 0.04, h: 1.00 },  // left wall
+          { x: 0.94, y: 0.00, w: 0.06, h: 0.60 },  // right wall above exit door
+          { x: 0.94, y: 0.80, w: 0.06, h: 0.20 },  // right wall below exit door
+        ],
+        npc: { x: 0.35, y: 0.70, name: 'Big J' },
+        npcDialogue: [
+          "Happy birthday, Babe. 🎂\n\nI made this little world just for you — each room holds something I wanted to say.",
+          "Thank you for being the kind of person who makes even ordinary days feel like something worth remembering.",
+          "Here's to you, to us, and to many more ordinary days that end up extraordinary. I love you. 🎉",
+        ],
+      },
+    };
+
+    // ─── STATE ────────────────────────────────────────────────────────────────────
+    const S = {
+      room: 'main_hall',
+      eggsFound: new Set(),
+      mx: 0.5, my: 0.5,
+      birthdayUnlocked: false,
+      unlockPending: false,
+      // transition
+      transitioning: false,
+      transAlpha: 0,
+      transPhase: 'out',   // 'out' | 'hold' | 'in'
+      transRoom: null,
+      transLabel: '',
+      transHold: 0,
+      // unlock anim
+      unlockAnim: false,
+      unlockTimer: 0,
+      shake: 0,
+      // dialogue
+      dlgActive: false,
+      dlgSource: null,   // 'egg' | 'npc'
+      dlgEggId: null,
+      dlgQueue: [],
+      dlgText: '',
+      dlgShown: '',
+      dlgFull: false,
+      dlgTimer: 0,
+      debug: false,
+      // npc
+      npcBob: 0,
+      npcBobDir: 1,
+      npcBobT: 0,
+      npcPrompt: false,
+      // info
+      showInfo: false,
+      // confetti
+      confetti: false,
+      confettiT: 0,
+      confettiP: [],
+    };
+
+    // ─── PLAYER ──────────────────────────────────────────────────────────────────
+    const player = {
+      x: 0.50, y: 0.85,
+      facing: 'south',
+      moving: false,
+      frame: 0,
+      frameT: 0,
+    };
+
+    const RUN_FRAMES = {
+      south: ['rs0', 'rs1', 'rs2', 'rs3'],
+      north: ['rn0', 'rn1', 'rn2', 'rn3'],
+      east: ['re0', 're1', 're2', 're3'],
+      west: ['rw0', 'rw1', 'rw2', 'rw3'],
+    };
+    const IDLE_SPRITES = { south: 'pc_south', north: 'pc_north', east: 'pc_east', west: 'pc_west' };
+
+    // ─── CANVAS ───────────────────────────────────────────────────────────────────
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const DW = 1280, DH = 720;
+    let SC = 1;
+
+    function resizeCanvas() {
+      SC = Math.min(window.innerWidth / DW, window.innerHeight / DH);
+      canvas.width = Math.floor(DW * SC);
+      canvas.height = Math.floor(DH * SC);
+      canvas.style.left = ((window.innerWidth - canvas.width) / 2) + 'px';
+      canvas.style.top = ((window.innerHeight - canvas.height) / 2) + 'px';
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    // ─── INPUT ────────────────────────────────────────────────────────────────────
+    const keys = {};
+    const dpad = { up: false, down: false, left: false, right: false };
+
+    window.addEventListener('keydown', e => {
+      keys[e.key] = true;
+      if (e.key === 'Escape') { S.showInfo = false; return; }
+      if (e.key === '`') { S.debug = !S.debug; return; }
+      if ((e.key === 'e' || e.key === 'E') && !S.dlgActive && S.room === 'birthday' && S.npcPrompt) {
+        startNpcDlg(); return;
+      }
+      if (S.dlgActive && (e.key === 'Enter' || e.key === ' ' || e.key === 'e' || e.key === 'E')) {
+        advanceDlg(); return;
+      }
+    });
+    window.addEventListener('keyup', e => { delete keys[e.key]; });
+
+    function up() { return !!(keys['w'] || keys['W'] || keys['ArrowUp'] || dpad.up); }
+    function down() { return !!(keys['s'] || keys['S'] || keys['ArrowDown'] || dpad.down); }
+    function left2() { return !!(keys['a'] || keys['A'] || keys['ArrowLeft'] || dpad.left); }
+    function right2() { return !!(keys['d'] || keys['D'] || keys['ArrowRight'] || dpad.right); }
+
+    function toGameCoords(ex, ey) {
+      const r = canvas.getBoundingClientRect();
+      return { x: (ex - r.left) / canvas.width, y: (ey - r.top) / canvas.height };
+    }
+
+    canvas.addEventListener('click', e => {
+      const { x, y } = toGameCoords(e.clientX, e.clientY);
+      handleClick(x, y);
+    });
+
+    // Touch: dpad bottom-left; tap = click elsewhere
+    let touchStartX = 0, touchStartY = 0;
+    canvas.addEventListener('touchstart', e => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        const { x, y } = toGameCoords(t.clientX, t.clientY);
+        touchStartX = x; touchStartY = y;
+        // D-pad zone: bottom-left 28% x 32%
+        if (x < 0.28 && y > 0.68) {
+          const dx = x - 0.14, dy = y - 0.84;
+          dpad.left = dpad.right = dpad.up = dpad.down = false;
+          if (Math.abs(dx) > Math.abs(dy)) { if (dx < 0) dpad.left = true; else dpad.right = true; }
+          else { if (dy < 0) dpad.up = true; else dpad.down = true; }
+        }
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', e => {
+      e.preventDefault();
+      dpad.left = dpad.right = dpad.up = dpad.down = false;
+      for (const t of e.changedTouches) {
+        const { x, y } = toGameCoords(t.clientX, t.clientY);
+        // Only fire click if finger didn't move much (tap, not dpad)
+        if (Math.abs(x - touchStartX) < 0.03 && Math.abs(y - touchStartY) < 0.03 && !(x < 0.28 && y > 0.68)) {
+          handleClick(x, y);
+        }
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('mousemove', e => {
+      const { x, y } = toGameCoords(e.clientX, e.clientY);
+      S.mx = x; S.my = y;
+    });
+    canvas.addEventListener('mouseleave', () => { S.mx = -1; S.my = -1; });
+
+    // ─── CLICK LOGIC ─────────────────────────────────────────────────────────────
+    function handleClick(cx, cy) {
+      if (S.transitioning) return;
+
+      // Info button top-right
+      if (cx > 0.925 && cy < 0.09) { S.showInfo = !S.showInfo; return; }
+
+      if (S.showInfo) { S.showInfo = false; return; }
+
+      if (S.dlgActive) { advanceDlg(); return; }
+
+      const room = ROOMS[S.room];
+
+      // NPC
+      if (S.room === 'birthday' && room.npc) {
+        const npc = room.npc, sprS = room.spriteScale;
+        const npcW = (56 * sprS * 0.6) / DW, npcH = (56 * sprS) / DH;
+        if (Math.abs(cx - npc.x) < npcW * 2 && cy > (npc.y - npcH * 1.2) && cy < (npc.y + npcH * 0.3)) {
+          startNpcDlg(); return;
+        }
+      }
+
+      // Easter eggs
+      for (const egg of room.eggs) {
+        if (cx >= egg.x && cx < egg.x + egg.w && cy >= egg.y && cy < egg.y + egg.h) {
+          startEggDlg(egg); return;
+        }
+      }
+    }
+
+    // ─── DIALOGUE ────────────────────────────────────────────────────────────────
+    function startEggDlg(egg) {
+      if (S.dlgActive) return;
+      S.dlgActive = true; S.dlgSource = 'egg'; S.dlgEggId = egg.id;
+      S.dlgQueue = []; S.dlgText = egg.text;
+      S.dlgShown = ''; S.dlgFull = false; S.dlgTimer = 0;
+    }
+
+    function startNpcDlg() {
+      if (S.dlgActive) return;
+      S.dlgActive = true; S.dlgSource = 'npc';
+      S.dlgQueue = [...ROOMS.birthday.npcDialogue];
+      S.dlgText = S.dlgQueue.shift();
+      S.dlgShown = ''; S.dlgFull = false; S.dlgTimer = 0;
+    }
+
+    function advanceDlg() {
+      if (!S.dlgFull) {
+        // Skip typewriter
+        S.dlgShown = S.dlgText; S.dlgFull = true; return;
+      }
+
+      // Mark egg found
+      if (S.dlgSource === 'egg' && S.dlgEggId) {
+        S.eggsFound.add(S.dlgEggId);
+        S.dlgEggId = null;
+        checkUnlock();
+      }
+
+      if (S.dlgSource === 'npc' && S.dlgQueue.length > 0) {
+        S.dlgText = S.dlgQueue.shift();
+        S.dlgShown = ''; S.dlgFull = false; S.dlgTimer = 0;
+        return;
+      }
+
+      const src = S.dlgSource;
+      S.dlgActive = false; S.dlgSource = null; S.dlgQueue = [];
+      if (src === 'npc') launchConfetti();
+    }
+
+    // ─── UNLOCK ───────────────────────────────────────────────────────────────────
+    function checkUnlock() {
+      if (S.eggsFound.size >= 8 && !S.birthdayUnlocked) {
+        S.birthdayUnlocked = true;
+        if (S.room === 'main_hall') { S.unlockAnim = true; S.unlockTimer = 0; S.shake = 400; }
+        else S.unlockPending = true;
+      }
+    }
+
+    // ─── TRANSITION ───────────────────────────────────────────────────────────────
+    function startTransition(toRoom, label) {
+      if (S.transitioning) return;
+      S.transitioning = true; S.transAlpha = 0; S.transPhase = 'out';
+      S.transRoom = toRoom; S.transLabel = label; S.transHold = 0;
+    }
+
+    // ─── CONFETTI ─────────────────────────────────────────────────────────────────
+    const CONFETTI_COLORS = ['#FFD700', '#C0C0C0', '#B76E79', '#FFFFFF', '#FFC0CB'];
+    function launchConfetti() {
+      S.confetti = true; S.confettiT = 6000;
+      S.confettiP = Array.from({ length: 150 }, () => ({
+        x: Math.random() * DW, y: -10,
+        vx: (Math.random() - .5) * 3, vy: Math.random() * 2 + 1,
+        rot: Math.random() * Math.PI * 2, drot: (Math.random() - .5) * .15,
+        w: Math.random() * 10 + 5, h: Math.random() * 5 + 3,
+        color: CONFETTI_COLORS[0 | Math.random() * CONFETTI_COLORS.length],
+        alpha: 1,
+      }));
+    }
+
+    // ─── GAME LOOP ────────────────────────────────────────────────────────────────
+    let lastT = 0, running = false;
+
+    function startGame() {
+      const room = ROOMS[S.room];
+      player.x = room.spawnX; player.y = room.spawnY;
+      running = true; lastT = performance.now();
+      requestAnimationFrame(loop);
+    }
+
+    function loop(ts) {
+      if (!running) return;
+      const dt = Math.min(ts - lastT, 50); lastT = ts;
+      update(dt); drawFrame();
+      requestAnimationFrame(loop);
+    }
+
+    // ─── UPDATE ───────────────────────────────────────────────────────────────────
+    function update(dt) {
+      updateTransition(dt);
+      if (S.transitioning && S.transPhase !== 'in') return;
+      if (!S.dlgActive && !S.showInfo) updatePlayer(dt);
+      updateNpcBob(dt);
+      updateNpcPrompt();
+      updateDialogue(dt);
+      updateConfetti(dt);
+      if (S.unlockAnim) { S.unlockTimer += dt; if (S.unlockTimer > 2000) S.unlockAnim = false; }
+      if (S.shake > 0) S.shake -= dt;
+    }
+
+    function updateTransition(dt) {
+      if (!S.transitioning) return;
+      const spd = dt / 300;
+      if (S.transPhase === 'out') {
+        S.transAlpha = Math.min(1, S.transAlpha + spd);
+        if (S.transAlpha >= 1) {
+          S.transPhase = 'hold';
+          S.room = S.transRoom;
+          const room = ROOMS[S.room];
+          player.x = room.spawnX; player.y = room.spawnY; player.moving = false;
+          if (S.unlockPending && S.room === 'main_hall') {
+            S.unlockPending = false; S.unlockAnim = true; S.unlockTimer = 0; S.shake = 400;
+          }
+        }
+      } else if (S.transPhase === 'hold') {
+        S.transHold += dt;
+        if (S.transHold >= 800) S.transPhase = 'in';
+      } else {
+        S.transAlpha = Math.max(0, S.transAlpha - spd);
+        if (S.transAlpha <= 0) S.transitioning = false;
+      }
+    }
+
+    function updatePlayer(dt) {
+      const room = ROOMS[S.room];
+      const SPEED = 0.00015 * dt;
+      let dx = 0, dy = 0;
+      if (left2()) dx -= SPEED; if (right2()) dx += SPEED;
+      if (up()) dy -= SPEED * .75; if (down()) dy += SPEED * .75;
+      player.moving = (dx !== 0 || dy !== 0);
+      if (!player.moving) { player.frameT = 0; player.frame = 0; return; }
+
+      if (Math.abs(dx) > Math.abs(dy)) player.facing = dx > 0 ? 'east' : 'west';
+      else player.facing = dy > 0 ? 'south' : 'north';
+
+      player.frameT += dt;
+      if (player.frameT >= 120) { player.frameT = 0; player.frame = (player.frame + 1) % 4; }
+
+      const nx = clamp(player.x + dx, .02, .98);
+      const ny = clamp(player.y + dy, .05, .98);
+      if (!collides(room, nx, player.y)) player.x = nx;
+      if (!collides(room, player.x, ny)) player.y = ny;
+
+      checkDoors(room);
+    }
+
+    function collides(room, px, py) {
+      const hw = 0.022, hh = 0.018;
+      for (const c of room.collisions) {
+        if (px + hw > c.x && px - hw < c.x + c.w && py + hh > c.y && py - hh < c.y + c.h) return true;
+      }
+      return false;
+    }
+
+    function checkDoors(room) {
+      for (const d of room.doors) {
+        if (d.id === 'door_birthday' && !S.birthdayUnlocked) continue;
+        if (player.x > d.x && player.x < d.x + d.w && player.y > d.y && player.y < d.y + d.h) {
+          startTransition(d.to, d.label); return;
+        }
+      }
+    }
+
+    function updateNpcBob(dt) {
+      if (S.room !== 'birthday') return;
+      S.npcBobT += dt;
+      if (S.npcBobT >= 400) { S.npcBobT = 0; S.npcBobDir *= -1; }
+      S.npcBob = S.npcBobDir * 2 * (S.npcBobT / 400);
+    }
+
+    function updateNpcPrompt() {
+      if (S.room !== 'birthday') { S.npcPrompt = false; return; }
+      const npc = ROOMS.birthday.npc;
+      const dx = player.x - npc.x, dy = player.y - npc.y;
+      S.npcPrompt = Math.sqrt(dx * dx + dy * dy) < 0.15;
+    }
+
+    function updateDialogue(dt) {
+      if (!S.dlgActive || S.dlgFull) return;
+      S.dlgTimer += dt;
+      const n = Math.floor(S.dlgTimer / 30);
+      if (n > S.dlgShown.length) {
+        S.dlgShown = S.dlgText.slice(0, n);
+        if (S.dlgShown.length >= S.dlgText.length) { S.dlgFull = true; S.dlgShown = S.dlgText; }
+      }
+    }
+
+    function updateConfetti(dt) {
+      if (!S.confetti) return;
+      S.confettiT -= dt;
+      if (S.confettiT <= 0) { S.confetti = false; return; }
+      const fade = 2000;
+      for (const p of S.confettiP) {
+        p.x += p.vx; p.y += p.vy; p.vy += .1;
+        p.vx += (Math.random() - .5) * .08; p.rot += p.drot;
+        if (S.confettiT < fade) p.alpha = S.confettiT / fade;
+        if (p.y > DH + 20) { p.y = -10; p.x = Math.random() * DW; p.vy = Math.random() * 2 + 1; }
+      }
+    }
+
+    function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+    // ─── DRAW ─────────────────────────────────────────────────────────────────────
+    function drawFrame() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.save();
+      ctx.scale(SC, SC);
+
+      if (S.shake > 0) {
+        const mag = (S.shake / 400) * 5;
+        ctx.translate(Math.sin(S.shake * .08) * mag, Math.sin(S.shake * .05) * mag * .5);
+      }
+
+      drawBg();
+      if (S.room === 'birthday') drawNpc();
+      drawPlayer2();
+      if (S.room === 'main_hall') drawLockedDoor();
+      drawHUD();
+      if (S.showInfo) drawInfoOverlay();
+      if (S.dlgActive) drawDialogue();
+      if (S.confetti) drawConfetti();
+      if (isTouchDevice()) drawDpad();
+      if (S.debug) drawDebug();
+      drawTransitionOverlay();
+      drawHeartCursor();
+
+      ctx.restore();
+    }
+
+    function drawBg() {
+      const bg = IMG[ROOMS[S.room].bg];
+      if (bg && bg.complete && bg.naturalWidth) ctx.drawImage(bg, 0, 0, DW, DH);
+      else { ctx.fillStyle = '#1a1a2e'; ctx.fillRect(0, 0, DW, DH); }
+    }
+
+    function drawHeartCursor() {
+      if (S.mx < 0) return;
+      const cx = S.mx * DW, cy = S.my * DH;
+      const room = ROOMS[S.room];
+      const overEgg = !S.dlgActive && room.eggs.some(
+        egg => S.mx >= egg.x && S.mx <= egg.x + egg.w &&
+          S.my >= egg.y && S.my <= egg.y + egg.h
+      );
+      const overNpc = S.room === 'birthday' && room.npc && !S.dlgActive && (() => {
+        const npc = room.npc, size = 56 * room.spriteScale;
+        return Math.abs(cx - npc.x * DW) < size / 2 && Math.abs(cy - npc.y * DH) < size;
+      })();
+      const active = overEgg || overNpc;
+      const t = performance.now();
+      const pulse = active ? 1 + 0.18 * Math.sin(t / 300) : 1;
+      const r = (active ? 11 : 8) * pulse;
+      ctx.save();
+      ctx.globalAlpha = active ? 1 : 0.85;
+      if (active) { ctx.shadowColor = 'rgba(232,100,100,0.7)'; ctx.shadowBlur = 14; }
+      const fontSize = Math.round(r * 2.2);
+      ctx.font = `${fontSize}px serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('❤️', cx, cy);
+      ctx.restore();
+    }
+
+    function drawEggGlows() {
+      const room = ROOMS[S.room];
+      const t = performance.now();
+      for (const egg of room.eggs) {
+        if (S.eggsFound.has(egg.id)) continue;
+        const op = 0.3 + 0.4 * (0.5 + 0.5 * Math.sin(t / 1000 * Math.PI));
+        const cx = (egg.x + egg.w / 2) * DW, cy = (egg.y + egg.h / 2) * DH;
+        ctx.save();
+        // Outer glow halo
+        ctx.shadowColor = `rgba(232,180,184,${op})`;
+        ctx.shadowBlur = 20;
+        ctx.fillStyle = `rgba(232,180,184,${op * 0.2})`;
+        ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI * 2); ctx.fill();
+        // Inner bright dot
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = `rgba(232,180,184,${op})`;
+        ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill();
+        // Sparkle rays at 45° intervals
+        ctx.strokeStyle = `rgba(232,180,184,${op})`;
+        ctx.lineWidth = 1;
+        ctx.shadowColor = `rgba(232,180,184,${op})`;
+        ctx.shadowBlur = 6;
+        for (let i = 0; i < 4; i++) {
+          const a = i * Math.PI / 2 + t / 1200;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * 8, cy + Math.sin(a) * 8);
+          ctx.lineTo(cx + Math.cos(a) * 16, cy + Math.sin(a) * 16);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawNpc() {
+      const npc = ROOMS.birthday.npc;
+      const ss = ROOMS.birthday.spriteScale;
+      const size = 56 * ss;
+      const nx = npc.x * DW, ny = npc.y * DH + S.npcBob;
+
+      if (S.npcPrompt && !S.dlgActive) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(12,12,12,0.88)';
+        const pw = 172, ph = 28; const px2 = nx - pw / 2, py2 = ny - size * .9 - ph - 8;
+        rrect(ctx, px2, py2, pw, ph, 14); ctx.fill();
+        ctx.fillStyle = '#f5f0e8'; ctx.font = '400 12px Inter, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(`E / click to talk to ${npc.name || 'NPC'}`, nx, py2 + ph / 2);
+        ctx.restore();
+      }
+
+      const spr = IMG['npc_south'];
+      if (spr && spr.complete) ctx.drawImage(spr, nx - size / 2, ny - size * .85, size, size);
+    }
+
+    function drawPlayer2() {
+      const room = ROOMS[S.room];
+      const ss = room.spriteScale;
+      const size = 60 * ss;
+      const px = player.x * DW, py = player.y * DH;
+      const key = player.moving ? RUN_FRAMES[player.facing][player.frame] : IDLE_SPRITES[player.facing];
+      const spr = IMG[key];
+      if (spr && spr.complete) ctx.drawImage(spr, px - size / 2, py - size * .8, size, size);
+    }
+
+    function drawLockedDoor() {
+      if (S.birthdayUnlocked && !S.unlockAnim) return;
+      const door = ROOMS.main_hall.doors.find(d => d.id === 'door_birthday');
+      const cx = (door.x + door.w / 2) * DW;
+      const cy = (door.y + door.h / 2) * DH;
+      if (S.unlockAnim) {
+        const p = S.unlockTimer / 2000;
+        const shackleRise = Math.min(p / 0.5, 1);   // 0→1 over first half
+        const fadeOut = p > 0.5 ? (p - 0.5) / 0.5 : 0; // 0→1 over second half
+        drawPadlock(cx, cy, 22, shackleRise, 1 - fadeOut);
+      } else {
+        drawPadlock(cx, cy, 22, 0, 1);
+      }
+    }
+
+    function drawPadlock(cx, cy, r, shackleOpen, alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.lineCap = 'round';
+      // Shackle — rises as shackleOpen goes 0→1
+      const shackleY = cy - r * 0.45 - shackleOpen * r * 0.6;
+      ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(cx, shackleY, r * 0.55, Math.PI, 0); ctx.stroke();
+      // Body
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      rrect(ctx, cx - r * 0.65, cy - r * 0.25, r * 1.3, r * 1.1, r * 0.18); ctx.fill();
+      // Keyhole
+      ctx.fillStyle = 'rgba(30,30,30,0.85)';
+      ctx.beginPath(); ctx.arc(cx, cy + r * 0.12, r * 0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(cx - r * 0.09, cy + r * 0.12, r * 0.18, r * 0.32);
+      ctx.restore();
+    }
+
+    function drawHUD() {
+      const count = S.eggsFound.size;
+      const txt = `${count} / 8  eggs`;
+      ctx.save();
+      ctx.font = '500 13px Inter, sans-serif';
+      const tw = ctx.measureText(txt).width;
+      const bx = DW - 58 - tw - 14, by = 12, bw = tw + 24, bh = 32;
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.15)'; ctx.lineWidth = 1;
+      rrect(ctx, bx, by, bw, bh, 16); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f5f0e8'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt, bx + 12, by + bh / 2);
+
+      // Info button
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.15)'; ctx.lineWidth = 1;
+      rrect(ctx, DW - 46, 12, 32, 32, 16); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f5f0e8'; ctx.font = '500 14px Inter, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('?', DW - 30, 28);
+      ctx.restore();
+    }
+
+    function drawInfoOverlay() {
+      const ow = 450, oh = 340; const ox = (DW - ow) / 2, oy = (DH - oh) / 2;
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,255,0.04)';
+      rrect(ctx, ox - 1, oy - 1, ow + 2, oh + 2, 22); ctx.fill();
+      ctx.fillStyle = 'rgba(14,14,14,0.96)';
+      rrect(ctx, ox, oy, ow, oh, 20); ctx.fill();
+
+      ctx.fillStyle = '#ffffff'; ctx.font = '600 18px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText('How to Play', ox + ow / 2, oy + 44);
+
+      const sections = [
+        { text: '↑↓←→  or  WASD  to move', color: '#aaa' },
+        { text: '', color: '#aaa' },
+        { text: 'Hidden in each room are little moments —', color: '#ccc' },
+        { text: 'things that are just ours. Find all 8.', color: '#ccc' },
+        { text: '', color: '#aaa' },
+        { text: 'When your ❤️  glows, click it.', color: '#e8b4b8' },
+        { text: '', color: '#aaa' },
+        { text: `Found  ${S.eggsFound.size} / 8`, color: '#888' },
+      ];
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      sections.forEach((s, i) => {
+        ctx.font = s.color === '#e8b4b8' ? '500 14px Inter, sans-serif' : '400 14px Inter, sans-serif';
+        ctx.fillStyle = s.color;
+        ctx.fillText(s.text, ox + 32, oy + 76 + i * 26);
+      });
+
+      // Got it button — blush pill
+      const bw = 110, bh = 36; const bx2 = ox + ow / 2 - bw / 2, by2 = oy + oh - 52;
+      ctx.fillStyle = '#e8b4b8';
+      rrect(ctx, bx2, by2, bw, bh, 18); ctx.fill();
+      ctx.fillStyle = '#1a1a1a'; ctx.font = '600 13px Inter, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('Got it', bx2 + bw / 2, by2 + bh / 2);
+      ctx.restore();
+    }
+
+    function drawDialogue() {
+      const dw = DW * .82, dh = 180;
+      const dx = (DW - dw) / 2, dy = DH - dh - 18;
+      ctx.save();
+      ctx.fillStyle = 'rgba(12,12,12,0.96)'; rrect(ctx, dx, dy, dw, dh, 14); ctx.fill();
+      ctx.fillStyle = '#e8b4b8';
+      rrect(ctx, dx, dy + 20, 3, dh - 40, 2); ctx.fill();
+
+      ctx.fillStyle = '#f0ece4'; ctx.font = '16px Georgia'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      const lines = wrapText(S.dlgShown, dw - 60);
+      lines.forEach((l, i) => { ctx.fillText(l, dx + 28, dy + 26 + i * 26); });
+
+      if (S.dlgFull) {
+        const hasMore = S.dlgSource === 'npc' && S.dlgQueue.length > 0;
+        const lbl = hasMore ? 'Next →' : 'Click to close';
+        ctx.fillStyle = '#888'; ctx.font = '400 12px Inter, sans-serif';
+        ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+        ctx.fillText(lbl, dx + dw - 22, dy + dh - 14);
+      }
+      ctx.restore();
+    }
+
+    function wrapText(text, maxW) {
+      ctx.font = '16px Georgia';
+      const result = [];
+      for (const para of text.split('\n')) {
+        if (!para) { result.push(''); continue; }
+        let line = '';
+        for (const w of para.split(' ')) {
+          const test = line ? line + ' ' + w : w;
+          if (ctx.measureText(test).width > maxW && line) { result.push(line); line = w; }
+          else line = test;
+        }
+        if (line) result.push(line);
+        if (result.length >= 6) break;
+      }
+      return result.slice(0, 6);
+    }
+
+    function drawConfetti() {
+      ctx.save();
+      for (const p of S.confettiP) {
+        ctx.save(); ctx.globalAlpha = p.alpha;
+        ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.fillStyle = p.color; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    function drawTransitionOverlay() {
+      if (!S.transitioning && S.transAlpha <= 0) return;
+      ctx.save();
+      ctx.fillStyle = `rgba(0,0,0,${S.transAlpha})`; ctx.fillRect(0, 0, DW, DH);
+      if (S.transPhase === 'hold' && S.transAlpha >= 1) {
+        const a = Math.min(1, S.transHold / 400);
+        ctx.fillStyle = `rgba(232,217,160,${a})`;
+        ctx.font = 'italic 18px Georgia'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(S.transLabel, DW / 2, DH / 2);
+      }
+      ctx.restore();
+    }
+
+    function drawDpad() {
+      const cx = 85, cy = DH - 85, r = 38;
+      ctx.save(); ctx.globalAlpha = .45;
+      ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(cx, cy, r * 1.1, 0, Math.PI * 2); ctx.fill();
+      const dirs = [{ dx: 0, dy: -1, l: '▲' }, { dx: 0, dy: 1, l: '▼' }, { dx: -1, dy: 0, l: '◀' }, { dx: 1, dy: 0, l: '▶' }];
+      ctx.fillStyle = '#e8d9a0'; ctx.font = '18px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const d of dirs) ctx.fillText(d.l, cx + d.dx * r * .7, cy + d.dy * r * .7);
+      ctx.restore();
+    }
+
+    // ─── DEBUG OVERLAY ────────────────────────────────────────────────────────────
+    function drawDebug() {
+      const room = ROOMS[S.room];
+      ctx.save();
+
+      // Collision rects — red
+      for (const c of room.collisions) {
+        ctx.fillStyle = 'rgba(255,60,60,0.28)';
+        ctx.fillRect(c.x * DW, c.y * DH, c.w * DW, c.h * DH);
+        ctx.strokeStyle = 'rgba(255,60,60,0.85)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(c.x * DW + 0.75, c.y * DH + 0.75, c.w * DW - 1.5, c.h * DH - 1.5);
+      }
+
+      // Door zones — green
+      for (const d of room.doors) {
+        const active = d.id !== 'door_birthday' || S.birthdayUnlocked;
+        ctx.fillStyle = active ? 'rgba(60,255,100,0.28)' : 'rgba(150,150,150,0.20)';
+        ctx.fillRect(d.x * DW, d.y * DH, d.w * DW, d.h * DH);
+        ctx.strokeStyle = active ? 'rgba(60,255,100,0.85)' : 'rgba(150,150,150,0.6)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(d.x * DW + 0.75, d.y * DH + 0.75, d.w * DW - 1.5, d.h * DH - 1.5);
+        ctx.fillStyle = active ? '#3f9' : '#aaa';
+        ctx.font = 'bold 11px monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        ctx.fillText(d.id, d.x * DW + 4, d.y * DH + 3);
+      }
+
+      // Egg hitboxes — yellow
+      for (const egg of room.eggs) {
+        const found = S.eggsFound.has(egg.id);
+        ctx.fillStyle = found ? 'rgba(100,100,100,0.15)' : 'rgba(255,220,0,0.20)';
+        ctx.fillRect(egg.x * DW, egg.y * DH, egg.w * DW, egg.h * DH);
+        ctx.strokeStyle = found ? 'rgba(120,120,120,0.6)' : 'rgba(255,220,0,0.85)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(egg.x * DW + 0.75, egg.y * DH + 0.75, egg.w * DW - 1.5, egg.h * DH - 1.5);
+        ctx.fillStyle = found ? '#888' : '#fd0';
+        ctx.font = 'bold 11px monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        ctx.fillText(egg.id + (found ? ' ✓' : ''), egg.x * DW + 4, egg.y * DH + 3);
+      }
+
+      // Player center dot
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(player.x * DW, player.y * DH, 4, 0, Math.PI * 2);
+      ctx.fill();
+      // Player hitbox outline
+      const hw = 0.022, hh = 0.018;
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1;
+      ctx.strokeRect((player.x - hw) * DW, (player.y - hh) * DH, hw * 2 * DW, hh * 2 * DH);
+
+      // NPC position if present
+      if (S.room === 'birthday' && room.npc) {
+        ctx.strokeStyle = '#f8f';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(room.npc.x * DW, room.npc.y * DH, 6, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Debug label
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(4, DH - 22, 160, 18);
+      ctx.fillStyle = '#3f9'; ctx.font = '11px monospace';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText(`DEBUG  pos:(${player.x.toFixed(3)}, ${player.y.toFixed(3)})`, 8, DH - 20);
+
+      ctx.restore();
+    }
+
+    // ─── UTILS ────────────────────────────────────────────────────────────────────
+    function rrect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function isTouchDevice() {
+      return ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+    }
+
+    // ─── SPLASH → GAME ───────────────────────────────────────────────────────────
+    document.getElementById('enterBtn').addEventListener('click', () => {
+      const sp = document.getElementById('splash');
+      sp.style.transition = 'opacity .6s'; sp.style.opacity = '0';
+      setTimeout(() => { sp.style.display = 'none'; loadAssets(startGame); }, 600);
+    });
+  </script>
+</body>
+
+</html>
